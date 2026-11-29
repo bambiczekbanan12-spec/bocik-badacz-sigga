@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="pl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SIGG 2026/2027 – Panel i Raport (0 tokenów)</title>
+<style>
+:root{
+  --bg:#f4f6f9;--surface:#fff;--sunk:#eef1f6;--fg:#18212f;--muted:#5b6677;--line:#dde3ea;
+  --accent:#2452b3;--accent-soft:#e7eefb;--up:#177245;--down:#b3372c;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#11161d;--surface:#181f29;--sunk:#141a22;--fg:#e6ebf2;--muted:#9ba7b8;--line:#2a3442;
+  --accent:#8fb0f5;--accent-soft:#1d2a42;--up:#5bc98f;--down:#f08a7e;color-scheme:dark;
+}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,-apple-system,sans-serif;padding:24px 16px 48px}
+.wrap{max-width:860px;margin:0 auto;display:grid;gap:20px}
+header{display:grid;gap:6px}
+.label{font-size:.75rem;text-transform:uppercase;letter-spacing:.08em;color:var(--accent);font-weight:700;margin:0}
+h1{margin:0;font-size:clamp(1.7rem,4vw,2.3rem);line-height:1.15}
+.muted{color:var(--muted);margin:0}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.kpi span{display:block;font-size:.8rem;color:var(--muted)}
+.kpi strong{font-size:1.35rem;font-variant-numeric:tabular-nums}
+.up{color:var(--up)}.down{color:var(--down)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;display:grid;gap:10px;text-decoration:none;color:inherit;transition:border-color .15s}
+.card:hover{border-color:var(--accent)}
+.card h2{margin:0;font-size:1.2rem}
+.btn{display:inline-block;justify-self:start;background:var(--accent);color:#fff;padding:9px 14px;border-radius:8px;font-weight:600;font-size:.92rem}
+.note{background:var(--accent-soft);border-radius:12px;padding:14px 16px;font-size:.92rem}
+</style>
+<div class="wrap">
+  <header>
+    <p class="label">SIGG 2026/2027 · strona statyczna (0 tokenów AI)</p>
+    <h1>Analityk i Bot zespołu SIGG</h1>
+    <p class="muted" id="meta">Ładowanie ostatnich danych…</p>
+  </header>
+
+  <section class="kpis" aria-label="Podsumowanie portfela">
+    <div class="kpi"><span>Wartość portfela</span><strong id="k-val">–</strong></div>
+    <div class="kpi"><span>Wynik od startu</span><strong id="k-ret">–</strong></div>
+    <div class="kpi"><span>Wolna gotówka</span><strong id="k-cash">–</strong></div>
+    <div class="kpi"><span>Sygnały dnia</span><strong id="k-sig">–</strong></div>
+  </section>
+
+  <section class="cards" aria-label="Moduły strony">
+    <a class="card" href="sigg_na_zywo.html">
+      <h2>Panel na żywo i Bot pytań</h2>
+      <p class="muted">Wykresy świecowe, metryki ryzyka (Sharpe, Sortino, Max Drawdown), porównanie z WIG20TR, szerokość rynku i czat „Zapytaj analityka” działający w przeglądarce bez tokenów.</p>
+      <span class="btn">Otwórz panel i bota</span>
+    </a>
+    <a class="card" href="co_kupic_w_sigg.html">
+      <h2>Raport dzienny: Co kupić w SIGG</h2>
+      <p class="muted">Pełny przegląd 140 spółek i 32 ETF-ów, plany portfela, zestawy dokupień za wolną gotówkę, kalendarz terminów oraz katalog opisów spółek.</p>
+      <span class="btn">Otwórz raport dzienny</span>
+    </a>
+  </section>
+
+  <div class="note">
+    <b>Jak to działa bez tokenów:</b> co godzinę w dni robocze (09:05–17:05) skrypt Pythona pobiera kursy GPW z Yahoo Finance, liczy analizę i odświeża pliki tej strony bez użycia modeli AI. Gra edukacyjna na wirtualnych pieniądzach — nie porada inwestycyjna; zlecenia w SIGG składa zespół.
+  </div>
+</div>
+<script src="panel_analiza.js"></script>
+<script>
+(function(){
+  var A = window.SIGG_LOCAL && window.SIGG_LOCAL.A;
+  if(!A || !A.portfel){ document.getElementById("meta").textContent = "Brak lokalnych danych (uruchom analiza.py)."; return; }
+  var p = A.portfel || {};
+  var met = p.metryki || {};
+  var ryn = A.rynek || {};
+  var pl = function(v,d){ return typeof v==="number" && isFinite(v) ? Number(v).toLocaleString("pl-PL",{minimumFractionDigits:d,maximumFractionDigits:d}) : "–"; };
+  document.getElementById("meta").textContent = "Analiza: " + A.wygenerowano + " · kursy GPW z " + A.kursy_stan;
+  if (typeof p.wartosc === "number" && isFinite(p.wartosc)) {
+    document.getElementById("k-val").textContent = pl(p.wartosc, 2) + " zł";
+    var retEl = document.getElementById("k-ret");
+    retEl.textContent = (p.zwrot_proc > 0 ? "+" : "") + pl(p.zwrot_proc, 2) + "%";
+    retEl.className = p.zwrot_proc > 0 ? "up" : p.zwrot_proc < 0 ? "down" : "";
+    document.getElementById("k-cash").textContent = pl(p.gotowka, 0) + " zł";
+  } else {
+    document.getElementById("k-val").textContent = "ukryty";
+    var rEl = document.getElementById("k-ret");
+    rEl.textContent = (met.wig20tr_26t_proc > 0 ? "+" : "") + pl(met.wig20tr_26t_proc, 1) + "% (WIG20TR 26T)";
+    document.getElementById("k-cash").textContent = ryn.szerokosc_26t_proc != null ? pl(ryn.szerokosc_26t_proc, 0) + "% spółek na +" : "–";
+  }
+  document.getElementById("k-sig").textContent = String((A.sygnaly || []).length);
+})();
+</script>
+</html>
