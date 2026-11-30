@@ -158,6 +158,42 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-vi
 .x{font:inherit;border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:8px;padding:8px 10px;cursor:pointer}
 footer{color:var(--muted);font-size:.86rem;display:grid;gap:8px;border-top:1px solid var(--line);padding-top:20px;max-width:80ch}
 .tick{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
+
+/* interaktywne wykresy, filtry rankingu i narzędzia */
+.tick{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
+.tick:hover{color:var(--accent)}
+.rank-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.rank-tools input,.rank-tools select,.tool-panel input,.tool-panel select{background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font:inherit;font-size:.9rem}
+.rank-tools input{flex:1 1 180px;min-width:150px}
+.cm-backdrop{position:fixed;inset:0;background:rgba(10,16,26,.62);display:flex;align-items:center;justify-content:center;z-index:9999;padding:12px}
+.cm-card{background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:14px;padding:16px 18px;max-width:780px;width:100%;max-height:92vh;overflow:auto;box-shadow:var(--shadow);display:grid;gap:12px}
+.cm-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}
+.cm-controls{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between}
+.cm-group{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.cm-btn{background:var(--sunk);color:var(--fg);border:1px solid var(--line);border-radius:7px;padding:5px 10px;font:inherit;font-size:.82rem;font-weight:600;cursor:pointer}
+.cm-btn.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.cm-btn:hover:not(.on){border-color:var(--accent)}
+.cm-stats{display:flex;flex-wrap:wrap;gap:12px;font-size:.85rem;color:var(--muted);background:var(--sunk);padding:8px 10px;border-radius:8px;font-variant-numeric:tabular-nums}
+.cm-stats b{color:var(--fg)}
+.cm-svg-wrap{position:relative;width:100%;user-select:none;touch-action:none}
+.cm-svg-wrap svg{width:100%;height:auto;display:block}
+.cm-foot{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;font-size:.8rem;color:var(--muted)}
+.tools-tabs{display:flex;flex-wrap:wrap;gap:6px}
+.tool-tab{background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:9px;padding:8px 14px;font:inherit;font-size:.9rem;font-weight:600;cursor:pointer}
+.tool-tab.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.tool-panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;gap:14px;box-shadow:var(--shadow)}
+.cmp-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.cmp-row select{flex:1 1 150px;min-width:130px}
+.cmp-leg{display:flex;flex-wrap:wrap;gap:10px;font-size:.86rem}
+.cmp-dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:middle}
+.calc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.calc-field{display:grid;gap:4px;font-size:.85rem}
+.calc-field label{color:var(--muted);font-weight:500}
+.calc-out{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;background:var(--sunk);padding:12px;border-radius:10px}
+.calc-kpi{display:grid;gap:2px}
+.calc-kpi span{font-size:.76rem;color:var(--muted)}
+.calc-kpi strong{font-size:1.05rem;font-variant-numeric:tabular-nums}
+
 </style>
 
 <div class="page">
@@ -219,11 +255,64 @@ footer{color:var(--muted);font-size:.86rem;display:grid;gap:8px;border-top:1px s
 
   <section aria-labelledby="h-rank">
     <div class="sec-head"><h2 id="h-rank">Najmocniejsze spółki teraz</h2>
-      <p class="small muted">Spółki z dobrą oceną, które w pół roku rosły najmocniej przy małych <span data-term="vol">wahaniach</span>. Ta metoda wypadła najlepiej w naszych testach.</p></div>
+      <p class="small muted">Spółki z dobrą oceną, które w pół roku rosły najmocniej przy małych <span data-term="vol">wahaniach</span>. Kliknij nazwę dowolnej spółki, aby otworzyć pełny wykres (1M–2L, świece/linia, wolumen).</p></div>
+    <div class="rank-tools">
+      <input type="search" id="rank-q" placeholder="Szukaj spółki po nazwie…" aria-label="Szukaj spółki">
+      <select id="rank-branza" aria-label="Filtr branży"><option value="">Wszystkie branże</option></select>
+      <select id="rank-ocena" aria-label="Filtr oceny">
+        <option value="">Wszystkie oceny</option>
+        <option value="pos">Pozytywne</option>
+        <option value="neu">Neutralne</option>
+        <option value="neg">Negatywne</option>
+      </select>
+      <button type="button" class="cm-btn" id="rank-all-btn">Pokaż wszystkie 172 spółki</button>
+    </div>
     <div class="tbl"><table>
       <thead id="rank-head"></thead>
       <tbody id="rank"><tr><td class="muted">Ranking pojawi się po pierwszej analizie.</td></tr></tbody>
     </table></div>
+  </section>
+
+  <section aria-labelledby="h-tools" id="tools-sec">
+    <div class="sec-head"><h2 id="h-tools">Narzędzia: wykresy, porównywarka i kalkulator SIGG</h2>
+      <p class="small muted">Wszystko działa na lokalnych danych z Yahoo Finance (0 tokenów AI).</p></div>
+    <div class="tools-tabs" role="tablist">
+      <button type="button" class="tool-tab on" data-tool="cmp" role="tab" aria-selected="true">Porównywarka spółek</button>
+      <button type="button" class="tool-tab" data-tool="hist" role="tab" aria-selected="false">Wykres portfela</button>
+      <button type="button" class="tool-tab" data-tool="calc" role="tab" aria-selected="false">Kalkulator zakupu SIGG</button>
+    </div>
+    <div class="tool-panel" id="panel-cmp">
+      <div class="cmp-row">
+        <select id="cmp-1" aria-label="Spółka 1"></select>
+        <select id="cmp-2" aria-label="Spółka 2"></select>
+        <select id="cmp-3" aria-label="Spółka 3"></select>
+        <div class="cm-group" id="cmp-ranges">
+          <button type="button" class="cm-btn" data-r="22">1M</button>
+          <button type="button" class="cm-btn on" data-r="65">3M</button>
+          <button type="button" class="cm-btn" data-r="130">6M</button>
+          <button type="button" class="cm-btn" data-r="252">1R</button>
+          <button type="button" class="cm-btn" data-r="9999">2L</button>
+        </div>
+      </div>
+      <div class="cmp-leg" id="cmp-leg"></div>
+      <div class="cm-svg-wrap" id="cmp-chart"><p class="muted small">Wybierz 2 lub 3 spółki, aby porównać ich zwrot procentowy od zera.</p></div>
+    </div>
+    <div class="tool-panel" id="panel-hist" hidden>
+      <div class="cm-stats" id="hist-stats">Wczytywanie historii portfela…</div>
+      <div class="cm-svg-wrap" id="hist-chart"></div>
+      <p class="small muted">Wykres zbiera po jednym punkcie z każdego dnia sesyjnego (wartość publiczna i zwrot %, bez ujawniania pozycji i gotówki).</p>
+    </div>
+    <div class="tool-panel" id="panel-calc" hidden>
+      <div class="calc-grid">
+        <div class="calc-field"><label for="calc-sym">Spółka</label><select id="calc-sym"></select></div>
+        <div class="calc-field"><label for="calc-kurs">Kurs (zł)</label><input type="number" id="calc-kurs" step="0.01" min="0.01"></div>
+        <div class="calc-field"><label for="calc-kwota">Kwota do wydania (zł)</label><input type="number" id="calc-kwota" value="2000" step="50" min="10"></div>
+        <div class="calc-field"><label for="calc-lim">Limit ceny (+%)</label><input type="number" id="calc-lim" value="1" step="0.5" min="0" max="15"></div>
+        <div class="calc-field"><label for="calc-prow">Prowizja (% / min. 3 zł)</label><input type="number" id="calc-prow" value="0.39" step="0.01" min="0" max="5"></div>
+      </div>
+      <div class="calc-out" id="calc-out"></div>
+      <p class="small muted">Szacunek orientacyjny (domyślnie 0,39%, min. 3 zł). Dokładną prowizję sprawdź przyciskiem <b>PRZELICZ</b> w formularzu zlecenia w SIGG.</p>
+    </div>
   </section>
 
   <section aria-labelledby="h-chat">
@@ -866,28 +955,506 @@ setInterval(freshness, 60000);
 </script>
 
 <script>
-// ---- wykres po kliknięciu spółki (0 tokenów, dane lokalne z wykresy_60.json) ----
-let _wykresy=null;
-function _chartBox(){
-  let box=document.getElementById("chart-box");
-  if(!box){ box=document.createElement("div"); box.id="chart-box"; box.setAttribute("role","dialog"); box.setAttribute("aria-modal","true");
-    box.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:9999;padding:12px";
-    box.addEventListener("click",e=>{ if(e.target===box) box.remove(); }); document.body.append(box); }
-  return box;
-}
-async function openChart(n){
-  const box=_chartBox(), card=el("div",{style:"background:#fff;color:#111;padding:16px;border-radius:12px;max-width:560px;width:100%"});
-  box.replaceChildren(card); card.append(el("h3",{},n), el("p",{},"Wczytuję wykres…"));
-  try{
-    if(!_wykresy){ const r=await fetch("wykresy_60.json"); if(!r.ok) throw new Error("HTTP "+r.status); _wykresy=await r.json(); }
-    const rows=_wykresy[n], svg=rows?candles({swiece:rows}):null, last=rows&&rows[rows.length-1];
-    const b=el("button",{type:"button",style:"margin-top:8px"},"Zamknij"); b.addEventListener("click",()=>box.remove());
-    card.replaceChildren(el("h3",{},n), svg||el("p",{},"Brak danych wykresu dla tej spółki."),
-      el("p",{style:"font-size:.9em;color:#555"}, last?`Ostatnia sesja ${last[0]}: zamknięcie ${pl(last[4])} zł. Obraz wykresu z lokalnych danych, nie prognoza.`:""), b);
-  }catch(err){
-    const b=el("button",{type:"button",style:"margin-top:8px"},"Zamknij"); b.addEventListener("click",()=>box.remove());
-    card.replaceChildren(el("h3",{},n), el("p",{},"Wykres niedostępny ("+err.message+"). Otwórzcie panel przez stronę, nie z pliku."), b);
+// ---- interaktywne wykresy (1M–2L, świece/linia, wolumen, SMA20), filtry rankingu, porównywarka, historia portfela, kalkulator SIGG ----
+(function(){
+  const _cache = {};
+  let _idxData = null;
+  let _wyk60 = null;
+  let _showAllRank = false;
+  let _cmpRange = 65;
+
+  function safeName(n){ return String(n||"").replace(/[^A-Za-z0-9._-]/g, "_"); }
+  function fmtVol(v){
+    if(v==null || !isFinite(v)) return "–";
+    if(v>=1e6) return (v/1e6).toFixed(2).replace(".",",")+" mln";
+    if(v>=1e3) return (v/1e3).toFixed(1).replace(".",",")+" tys.";
+    return String(Math.round(v));
   }
-}
-document.addEventListener("click",e=>{ const t=e.target.closest&&e.target.closest(".tick"); if(t) openChart(t.textContent.trim()); });
+  function fmtZl(v){ return (v==null||!isFinite(v)) ? "–" : Number(v).toLocaleString("pl-PL",{minimumFractionDigits:2,maximumFractionDigits:2})+" zł"; }
+  function fmtPct(v){ return (v==null||!isFinite(v)) ? "–" : (v>=0?"+":"")+Number(v).toFixed(2).replace(".",",")+"%"; }
+
+  async function loadIndex(){
+    if(_idxData) return _idxData;
+    try{
+      const r = await fetch("wykresy/index.json");
+      if(r.ok){ _idxData = await r.json(); return _idxData; }
+    }catch(_){}
+    const list = (A && Array.isArray(A.ranking) ? A.ranking : []).map(r=>({
+      n:r.instrument, f:safeName(r.instrument), k:r.kurs, d1:null, r26:r.r26, vol:r.zmiennosc, branza:r.branza||"", ocena:"pos"
+    }));
+    _idxData = {stan: A?A.kursy_stan:"", spolki: list};
+    return _idxData;
+  }
+
+  async function loadSeries(n){
+    if(_cache[n]) return _cache[n];
+    try{
+      const r = await fetch("wykresy/"+safeName(n)+".json");
+      if(r.ok){ const rows = await r.json(); if(Array.isArray(rows) && rows.length){ _cache[n]=rows; return rows; } }
+    }catch(_){}
+    try{
+      if(!_wyk60){ const r = await fetch("wykresy_60.json"); if(r.ok) _wyk60 = await r.json(); }
+      if(_wyk60 && _wyk60[n]){ _cache[n]=_wyk60[n]; return _wyk60[n]; }
+    }catch(_){}
+    return null;
+  }
+
+  // ---- interaktywny wykres SVG (świece/linia + SMA20 + wolumen + hover crosshair) ----
+  function renderStockSVG(wrap, statsEl, ticker, allRows, opts){
+    const rows = opts.range >= allRows.length ? allRows : allRows.slice(-opts.range);
+    if(!rows.length){ wrap.innerHTML='<p class="muted">Brak danych dla wybranego zakresu.</p>'; return; }
+    const W=720, H=300, volH=54, padL=56, padR=14, padT=14, padB=24;
+    const plotH = H - padT - padB - volH - 10;
+    const plotW = W - padL - padR;
+    let lo=Infinity, hi=-Infinity, maxV=0;
+    for(const r of rows){
+      if(r[3]<lo) lo=r[3];
+      if(r[2]>hi) hi=r[2];
+      if((r[5]||0)>maxV) maxV=r[5]||0;
+    }
+    if(!isFinite(lo)||!isFinite(hi)||lo===hi){ lo*=0.98; hi*=1.02; }
+    const padY=(hi-lo)*0.06; lo-=padY; hi+=padY;
+    const xOf = i => padL + (rows.length===1 ? plotW/2 : i/(rows.length-1)*plotW);
+    const yOf = v => padT + (1-(v-lo)/(hi-lo))*plotH;
+    const yVolTop = padT + plotH + 10;
+
+    // SMA20 liczone na pełnej serii i przycięte do okna
+    const smaFull = allRows.map((_,idx)=>{
+      if(idx<19) return null;
+      let s=0; for(let j=idx-19;j<=idx;j++) s+=allRows[j][4];
+      return s/20;
+    });
+    const sma = smaFull.slice(allRows.length - rows.length);
+
+    const svg = svgEl("svg",{viewBox:`0 0 ${W} ${H}`,role:"img","aria-label":`Wykres ${ticker}`});
+    // siatka pozioma i etykiety cen
+    for(let g=0;g<=4;g++){
+      const v = lo + (hi-lo)*g/4, y = yOf(v);
+      svg.append(svgEl("line",{x1:padL,y1:y,x2:W-padR,y2:y,stroke:"var(--line)","stroke-dasharray":"3 3"}));
+      const tx = svgEl("text",{x:padL-6,y:y+4,"text-anchor":"end",fill:"var(--muted)","font-size":"11"});
+      tx.textContent = v.toFixed(v>=100?1:2).replace(".",",");
+      svg.append(tx);
+    }
+    // etykiety dat na osi X
+    const ticks = Math.min(5, rows.length);
+    for(let t=0;t<ticks;t++){
+      const i = ticks===1 ? 0 : Math.round(t*(rows.length-1)/(ticks-1));
+      const tx = svgEl("text",{x:xOf(i),y:H-6,"text-anchor":t===0?"start":t===ticks-1?"end":"middle",fill:"var(--muted)","font-size":"10.5"});
+      tx.textContent = rows[i][0].slice(2);
+      svg.append(tx);
+    }
+    // wolumen
+    const barW = Math.max(1.2, Math.min(8, plotW/rows.length*0.65));
+    if(maxV>0){
+      rows.forEach((r,i)=>{
+        const v=r[5]||0; if(!v) return;
+        const h=Math.max(1, v/maxV*volH);
+        const up = r[4]>=r[1];
+        svg.append(svgEl("rect",{x:xOf(i)-barW/2,y:yVolTop+volH-h,width:barW,height:h,fill:up?"var(--up)":"var(--down)",opacity:"0.28"}));
+      });
+    }
+    // wykres główny: świece lub linia
+    if(opts.mode==="line"){
+      const pts = rows.map((r,i)=>`${xOf(i).toFixed(1)},${yOf(r[4]).toFixed(1)}`).join(" ");
+      const upAll = rows[rows.length-1][4] >= rows[0][4];
+      const col = upAll ? "var(--up)" : "var(--down)";
+      const areaPts = `${xOf(0).toFixed(1)},${(padT+plotH).toFixed(1)} ${pts} ${xOf(rows.length-1).toFixed(1)},${(padT+plotH).toFixed(1)}`;
+      svg.append(svgEl("polygon",{points:areaPts,fill:col,opacity:"0.10"}));
+      svg.append(svgEl("polyline",{points:pts,fill:"none",stroke:col,"stroke-width":"2"}));
+    } else {
+      const cw = Math.max(1.5, Math.min(9, plotW/rows.length*0.68));
+      rows.forEach((r,i)=>{
+        const x=xOf(i), up=r[4]>=r[1], col=up?"var(--up)":"var(--down)";
+        svg.append(svgEl("line",{x1:x,y1:yOf(r[2]),x2:x,y2:yOf(r[3]),stroke:col,"stroke-width":"1.2"}));
+        const top=yOf(Math.max(r[1],r[4])), bot=yOf(Math.min(r[1],r[4]));
+        svg.append(svgEl("rect",{x:x-cw/2,y:top,width:cw,height:Math.max(1.4,bot-top),fill:col,rx:"0.6"}));
+      });
+    }
+    // SMA20
+    if(opts.sma){
+      let seg=[];
+      const flush=()=>{ if(seg.length>1) svg.append(svgEl("polyline",{points:seg.join(" "),fill:"none",stroke:"var(--accent)","stroke-width":"1.5","stroke-dasharray":"4 3",opacity:"0.85"})); seg=[]; };
+      sma.forEach((v,i)=>{ if(v!=null) seg.push(`${xOf(i).toFixed(1)},${yOf(v).toFixed(1)}`); else flush(); });
+      flush();
+    }
+    // crosshair
+    const chLine = svgEl("line",{x1:0,y1:padT,x2:0,y2:padT+plotH,stroke:"var(--muted)","stroke-dasharray":"2 2",visibility:"hidden"});
+    const chDot = svgEl("circle",{cx:0,cy:0,r:"4",fill:"var(--accent)",stroke:"var(--surface)","stroke-width":"1.5",visibility:"hidden"});
+    svg.append(chLine, chDot);
+
+    const first = rows[0], last = rows[rows.length-1];
+    const chgPeriod = first[4] ? (last[4]/first[4]-1)*100 : null;
+    function showStat(r){
+      const d1 = r[1] ? (r[4]/r[1]-1)*100 : null;
+      statsEl.innerHTML =
+        `<span>Data: <b>${r[0]}</b></span>`+
+        `<span>Zamknięcie: <b>${fmtZl(r[4])}</b></span>`+
+        `<span>Otw/Max/Min: <b>${r[1].toFixed(2).replace(".",",")} / ${r[2].toFixed(2).replace(".",",")} / ${r[3].toFixed(2).replace(".",",")}</b></span>`+
+        `<span>Sesja: <b class="${(d1||0)>=0?'up':'down'}">${fmtPct(d1)}</b></span>`+
+        `<span>Okres: <b class="${(chgPeriod||0)>=0?'up':'down'}">${fmtPct(chgPeriod)}</b></span>`+
+        (r[5]!=null ? `<span>Wolumen: <b>${fmtVol(r[5])}</b></span>` : "");
+    }
+    showStat(last);
+
+    function onMove(ev){
+      const rect = svg.getBoundingClientRect();
+      const clientX = ev.touches ? ev.touches[0].clientX : ev.clientX;
+      const sx = (clientX - rect.left) / rect.width * W;
+      const ratio = Math.max(0, Math.min(1, (sx - padL) / plotW));
+      const idx = Math.round(ratio * (rows.length - 1));
+      const r = rows[idx];
+      chLine.setAttribute("x1", xOf(idx)); chLine.setAttribute("x2", xOf(idx)); chLine.setAttribute("visibility","visible");
+      chDot.setAttribute("cx", xOf(idx)); chDot.setAttribute("cy", yOf(r[4])); chDot.setAttribute("visibility","visible");
+      showStat(r);
+    }
+    function onLeave(){ chLine.setAttribute("visibility","hidden"); chDot.setAttribute("visibility","hidden"); showStat(last); }
+    svg.addEventListener("mousemove", onMove);
+    svg.addEventListener("touchmove", onMove, {passive:true});
+    svg.addEventListener("mouseleave", onLeave);
+    wrap.replaceChildren(svg);
+  }
+
+  function _chartBox(){
+    let box = document.getElementById("chart-box");
+    if(!box){
+      box = el("div",{id:"chart-box",class:"cm-backdrop",role:"dialog","aria-modal":"true"});
+      box.addEventListener("click", e=>{ if(e.target===box) box.remove(); });
+      document.body.append(box);
+    }
+    return box;
+  }
+
+  async function openChart(n){
+    const box = _chartBox();
+    const card = el("div",{class:"cm-card"});
+    box.replaceChildren(card);
+    card.append(el("h3",{},n), el("p",{class:"muted"},"Wczytuję pełny wykres…"));
+    const rows = await loadSeries(n);
+    if(!rows){
+      const closeBtn = el("button",{type:"button",class:"cm-btn"},"Zamknij");
+      closeBtn.onclick = ()=>box.remove();
+      card.replaceChildren(el("h3",{},n), el("p",{},"Brak danych wykresu dla tej spółki."), closeBtn);
+      return;
+    }
+    const opts = {mode:"candles", range:65, sma:true};
+    const head = el("div",{class:"cm-head"});
+    const title = el("h3",{}, n);
+    const closeBtn = el("button",{type:"button",class:"cm-btn","aria-label":"Zamknij"},"Zamknij ✕");
+    closeBtn.onclick = ()=>box.remove();
+    head.append(title, closeBtn);
+
+    const controls = el("div",{class:"cm-controls"});
+    const gRange = el("div",{class:"cm-group"});
+    [[22,"1M"],[65,"3M"],[130,"6M"],[252,"1R"],[9999,"2L"]].forEach(([r,lbl])=>{
+      const b = el("button",{type:"button",class:"cm-btn"+(opts.range===r?" on":"")}, lbl);
+      b.onclick = ()=>{ opts.range=r; gRange.querySelectorAll(".cm-btn").forEach(x=>x.classList.remove("on")); b.classList.add("on"); draw(); };
+      gRange.append(b);
+    });
+    const gMode = el("div",{class:"cm-group"});
+    const bCand = el("button",{type:"button",class:"cm-btn on"},"Świece");
+    const bLine = el("button",{type:"button",class:"cm-btn"},"Linia");
+    const bSma  = el("button",{type:"button",class:"cm-btn on",title:"Średnia ruchoma z 20 sesji"},"SMA20");
+    bCand.onclick = ()=>{ opts.mode="candles"; bCand.classList.add("on"); bLine.classList.remove("on"); draw(); };
+    bLine.onclick = ()=>{ opts.mode="line"; bLine.classList.add("on"); bCand.classList.remove("on"); draw(); };
+    bSma.onclick  = ()=>{ opts.sma=!opts.sma; bSma.classList.toggle("on", opts.sma); draw(); };
+    gMode.append(bCand, bLine, bSma);
+    controls.append(gRange, gMode);
+
+    const statsEl = el("div",{class:"cm-stats"});
+    const svgWrap = el("div",{class:"cm-svg-wrap"});
+    const foot = el("div",{class:"cm-foot"});
+    const actions = el("div",{class:"cm-group"});
+    const btnCmp = el("button",{type:"button",class:"cm-btn"},"Porównaj z inną");
+    btnCmp.onclick = ()=>{ box.remove(); selectToolTab("cmp"); setCmpTicker(n); document.getElementById("tools-sec").scrollIntoView({behavior:"smooth"}); };
+    const btnCalc = el("button",{type:"button",class:"cm-btn"},"Policz zakup SIGG");
+    btnCalc.onclick = ()=>{ box.remove(); selectToolTab("calc"); setCalcTicker(n); document.getElementById("tools-sec").scrollIntoView({behavior:"smooth"}); };
+    actions.append(btnCmp, btnCalc);
+    foot.append(el("span",{},"Najedź na wykres, aby zobaczyć szczegóły sesji. Dane z Yahoo Finance — obraz historii, nie prognoza."), actions);
+
+    card.replaceChildren(head, controls, statsEl, svgWrap, foot);
+    const draw = ()=> renderStockSVG(svgWrap, statsEl, n, rows, opts);
+    draw();
+  }
+  window.openChart = openChart;
+  document.addEventListener("keydown", e=>{ if(e.key==="Escape"){ const b=document.getElementById("chart-box"); if(b) b.remove(); } });
+  document.addEventListener("click", e=>{ const t=e.target.closest&&e.target.closest(".tick"); if(t) openChart(t.textContent.trim()); });
+
+  // ---- wyszukiwarka i filtry rankingu ----
+  async function renderFilteredRank(){
+    const q = (document.getElementById("rank-q")?.value||"").trim().toUpperCase();
+    const br = document.getElementById("rank-branza")?.value || "";
+    const oc = document.getElementById("rank-ocena")?.value || "";
+    const H = document.getElementById("rank-head");
+    const R = document.getElementById("rank");
+    if(!H || !R) return;
+
+    let rows = [];
+    if(_showAllRank || q || br || oc){
+      const idx = await loadIndex();
+      const ownSet = new Set(((A&&A.portfel&&A.portfel.pozycje)||[]).map(x=>x.instrument));
+      rows = (idx.spolki||[]).map(s=>({
+        instrument:s.n, kurs:s.k, d1:s.d1, r26:s.r26, zmiennosc:s.vol, branza:s.branza||"", ocena:s.ocena||"neu", w_portfelu:ownSet.has(s.n)
+      }));
+      if(q) rows = rows.filter(r=>r.instrument.toUpperCase().includes(q) || (r.branza||"").toUpperCase().includes(q));
+      if(br) rows = rows.filter(r=>r.branza===br);
+      if(oc) rows = rows.filter(r=>r.ocena===oc);
+      rows.sort((a,b)=>(b.r26??-999)-(a.r26??-999));
+      H.textContent="";
+      H.append(el("tr",{}, el("th",{},"#"), el("th",{},"Spółka"), el("th",{class:"hide-s"},"Branża"), el("th",{class:"r"},"Kurs"), el("th",{class:"r"},"Dziś"), el("th",{class:"r"},"Pół roku"), el("th",{class:"r hide-s"},"Wahania"), el("th",{},"Ocena")));
+      R.textContent="";
+      if(!rows.length){ R.append(el("tr",{}, el("td",{colspan:"8",class:"muted"},"Brak spółek pasujących do filtra."))); return; }
+      rows.forEach((r,i)=>{
+        const ocLbl = r.ocena==="pos"?pill("good","Pozytywna"):r.ocena==="neg"?pill("bad","Negatywna"):pill("neu","Neutralna");
+        R.append(el("tr",{},
+          td(String(i+1),"num muted"),
+          el("td",{class:"tick"}, r.instrument),
+          td(r.branza||"–","small muted hide-s"),
+          td(r.kurs!=null?pl(r.kurs):"–","r num"),
+          td(r.d1!=null?pct(r.d1,1):"–","r num "+(r.d1!=null?cls(r.d1):"")),
+          td(r.r26!=null?pct(r.r26,0):"–","r num "+(r.r26!=null?cls(r.r26):"")),
+          td(r.zmiennosc!=null?pct(r.zmiennosc,0).replace("+",""):"–","r num hide-s"),
+          el("td",{}, ocLbl, r.w_portfelu?" ":"", r.w_portfelu?pill("own","Macie"):"")
+        ));
+      });
+    } else {
+      // standardowy top 12 z A.ranking
+      const rank = Array.isArray(A&&A.ranking)?A.ranking:[];
+      const hasT=rank.some(r=>techOf(str(r.instrument))), hasF=rank.some(r=>fundOf(str(r.instrument)));
+      H.textContent="";
+      H.append(el("tr",{}, el("th",{},"#"), el("th",{},"Spółka"), el("th",{class:"r hide-s"},"Kurs"), el("th",{class:"r"},"Pół roku"), el("th",{class:"r"}, term("vol","Wahania")),
+        hasT?el("th",{},term("trend","Trend")):null, hasF?el("th",{},term("fund","Firma")):null, el("th",{})));
+      R.textContent="";
+      rank.forEach((r,i)=>{ const n=str(r.instrument), t=techOf(n), f=fundOf(n);
+        R.append(el("tr",{}, td(String(i+1),"num muted"), el("td",{class:"tick"},n), td(pl(r.kurs),"r num hide-s"), td(pct(r.r26,0),"r num "+cls(r.r26)), td(pct(r.zmiennosc,0).replace("+",""),"r num"),
+          hasT?el("td",{}, trendPill(t)||"–"):null, hasF?el("td",{}, fundPill(f)?pill(FUND[f.ocena_f][0],FUND[f.ocena_f][1]):"–"):null,
+          el("td",{}, r.w_portfelu?pill("own","Macie"):""))); });
+    }
+  }
+
+  // ---- zakładki narzędzi ----
+  function selectToolTab(name){
+    document.querySelectorAll(".tool-tab").forEach(b=>{
+      const on = b.dataset.tool===name;
+      b.classList.toggle("on", on); b.setAttribute("aria-selected", on?"true":"false");
+    });
+    ["cmp","hist","calc"].forEach(k=>{
+      const elp = document.getElementById("panel-"+k);
+      if(elp) elp.hidden = (k!==name);
+    });
+    if(name==="hist") renderHistChart();
+    if(name==="cmp") renderCompare();
+    if(name==="calc") updateCalc();
+  }
+  document.querySelectorAll(".tool-tab").forEach(b=>b.addEventListener("click",()=>selectToolTab(b.dataset.tool)));
+
+  // ---- porównywarka 2–3 spółek ----
+  const CMP_COLS = ["#2a54a8","#1d7a4c","#c2410c"];
+  function setCmpTicker(n){
+    const s1=document.getElementById("cmp-1");
+    if(s1){ s1.value=n; renderCompare(); }
+  }
+  async function renderCompare(){
+    const tickers = ["cmp-1","cmp-2","cmp-3"].map(id=>document.getElementById(id)?.value||"").filter(Boolean);
+    const uniq = [...new Set(tickers)];
+    const leg = document.getElementById("cmp-leg"), wrap = document.getElementById("cmp-chart");
+    if(!leg||!wrap) return;
+    if(!uniq.length){ leg.textContent=""; wrap.innerHTML='<p class="muted small">Wybierz spółki powyżej.</p>'; return; }
+    wrap.innerHTML='<p class="muted small">Wczytuję dane do porównania…</p>';
+    const loaded = await Promise.all(uniq.map(async n=>({n, rows: await loadSeries(n)})));
+    const valid = loaded.filter(x=>x.rows && x.rows.length>1);
+    if(!valid.length){ leg.textContent=""; wrap.innerHTML='<p class="muted small">Brak danych wykresów dla wybranych spółek.</p>'; return; }
+
+    // wspólny zakres dat (przecięcie ostatnich _cmpRange sesji)
+    const maps = valid.map(v=>{ const m=new Map(); v.rows.forEach(r=>m.set(r[0], r[4])); return m; });
+    let dates = valid[0].rows.map(r=>r[0]).filter(d=>maps.every(m=>m.has(d)));
+    if(dates.length > _cmpRange) dates = dates.slice(-_cmpRange);
+    if(dates.length < 2){ wrap.innerHTML='<p class="muted small">Za mało wspólnych sesji dla wybranych spółek.</p>'; return; }
+
+    const series = valid.map((v,si)=>{
+      const base = maps[si].get(dates[0]);
+      const pts = dates.map(d=>(maps[si].get(d)/base - 1)*100);
+      return {n:v.n, col:CMP_COLS[si%CMP_COLS.length], pts, end:pts[pts.length-1]};
+    });
+    let lo=0, hi=0;
+    series.forEach(s=>s.pts.forEach(v=>{ if(v<lo) lo=v; if(v>hi) hi=v; }));
+    const pad=(hi-lo)*0.1 || 2; lo-=pad; hi+=pad;
+    const W=720, H=250, padL=52, padR=14, padT=14, padB=24, plotW=W-padL-padR, plotH=H-padT-padB;
+    const xOf=i=>padL + i/(dates.length-1)*plotW;
+    const yOf=v=>padT + (1-(v-lo)/(hi-lo))*plotH;
+
+    const svg = svgEl("svg",{viewBox:`0 0 ${W} ${H}`,role:"img","aria-label":"Porównanie spółek"});
+    for(let g=0;g<=4;g++){
+      const v=lo+(hi-lo)*g/4, y=yOf(v);
+      svg.append(svgEl("line",{x1:padL,y1:y,x2:W-padR,y2:y,stroke:"var(--line)","stroke-dasharray":"3 3"}));
+      const tx=svgEl("text",{x:padL-6,y:y+4,"text-anchor":"end",fill:"var(--muted)","font-size":"11"});
+      tx.textContent=(v>=0?"+":"")+v.toFixed(0)+"%";
+      svg.append(tx);
+    }
+    if(lo<0 && hi>0) svg.append(svgEl("line",{x1:padL,y1:yOf(0),x2:W-padR,y2:yOf(0),stroke:"var(--muted)","stroke-width":"1"}));
+    [0, Math.floor((dates.length-1)/2), dates.length-1].forEach((i,k)=>{
+      const tx=svgEl("text",{x:xOf(i),y:H-6,"text-anchor":k===0?"start":k===2?"end":"middle",fill:"var(--muted)","font-size":"10.5"});
+      tx.textContent=dates[i].slice(2);
+      svg.append(tx);
+    });
+    series.forEach(s=>{
+      const pts=s.pts.map((v,i)=>`${xOf(i).toFixed(1)},${yOf(v).toFixed(1)}`).join(" ");
+      svg.append(svgEl("polyline",{points:pts,fill:"none",stroke:s.col,"stroke-width":"2.2"}));
+    });
+    leg.innerHTML = series.map(s=>`<span><span class="cmp-dot" style="background:${s.col}"></span><b class="tick">${s.n}</b>: <span class="${s.end>=0?'up':'down'}">${fmtPct(s.end)}</span></span>`).join("");
+    wrap.replaceChildren(svg);
+  }
+
+  document.getElementById("cmp-ranges")?.addEventListener("click", e=>{
+    const b = e.target.closest(".cm-btn"); if(!b) return;
+    _cmpRange = Number(b.dataset.r)||65;
+    document.querySelectorAll("#cmp-ranges .cm-btn").forEach(x=>x.classList.remove("on"));
+    b.classList.add("on");
+    renderCompare();
+  });
+
+  // ---- wykres historii portfela ----
+  function renderHistChart(){
+    const statsEl = document.getElementById("hist-stats"), wrap = document.getElementById("hist-chart");
+    if(!statsEl||!wrap) return;
+    const hist = (A && A.portfel && Array.isArray(A.portfel.historia)) ? A.portfel.historia : [];
+    if(!hist.length){
+      statsEl.textContent = "Historia portfela zbierze pierwszy punkt przy najbliższej analizie.";
+      wrap.textContent = "";
+      return;
+    }
+    const last = hist[hist.length-1];
+    statsEl.innerHTML =
+      `<span>Ostatni pomiar: <b>${last.data}</b></span>`+
+      `<span>Wartość portfela: <b>${fmtZl(last.wartosc)}</b></span>`+
+      `<span>Zwrot od 20 000 zł: <b class="${(last.zwrot_proc||0)>=0?'up':'down'}">${fmtPct(last.zwrot_proc)}</b></span>`+
+      `<span>Zebranych dni: <b>${hist.length}</b></span>`;
+
+    const vals = hist.map(h=>h.wartosc);
+    let lo = Math.min(20000, ...vals), hi = Math.max(20000, ...vals);
+    const pad = Math.max(50, (hi-lo)*0.2); lo-=pad; hi+=pad;
+    const W=720, H=220, padL=64, padR=18, padT=16, padB=26, plotW=W-padL-padR, plotH=H-padT-padB;
+    const xOf = i => padL + (hist.length===1 ? plotW/2 : i/(hist.length-1)*plotW);
+    const yOf = v => padT + (1-(v-lo)/(hi-lo))*plotH;
+
+    const svg = svgEl("svg",{viewBox:`0 0 ${W} ${H}`,role:"img","aria-label":"Wykres wartości portfela"});
+    for(let g=0;g<=4;g++){
+      const v=lo+(hi-lo)*g/4, y=yOf(v);
+      svg.append(svgEl("line",{x1:padL,y1:y,x2:W-padR,y2:y,stroke:"var(--line)","stroke-dasharray":"3 3"}));
+      const tx=svgEl("text",{x:padL-6,y:y+4,"text-anchor":"end",fill:"var(--muted)","font-size":"11"});
+      tx.textContent=Math.round(v).toLocaleString("pl-PL")+" zł";
+      svg.append(tx);
+    }
+    // linia startowa 20 000 zł
+    svg.append(svgEl("line",{x1:padL,y1:yOf(20000),x2:W-padR,y2:yOf(20000),stroke:"var(--muted)","stroke-dasharray":"4 4"}));
+    if(hist.length>1){
+      const pts = hist.map((h,i)=>`${xOf(i).toFixed(1)},${yOf(h.wartosc).toFixed(1)}`).join(" ");
+      svg.append(svgEl("polyline",{points:pts,fill:"none",stroke:"var(--up)","stroke-width":"2.4"}));
+    }
+    hist.forEach((h,i)=>{
+      svg.append(svgEl("circle",{cx:xOf(i),cy:yOf(h.wartosc),r:"4",fill:"var(--up)",stroke:"var(--surface)","stroke-width":"1.5"}));
+      if(hist.length<=10 || i===0 || i===hist.length-1 || i%Math.ceil(hist.length/6)===0){
+        const tx=svgEl("text",{x:xOf(i),y:H-6,"text-anchor":i===0?"start":i===hist.length-1?"end":"middle",fill:"var(--muted)","font-size":"10.5"});
+        tx.textContent=h.data.slice(5);
+        svg.append(tx);
+      }
+    });
+    wrap.replaceChildren(svg);
+  }
+
+  // ---- kalkulator zakupu SIGG ----
+  function setCalcTicker(n){
+    const sel = document.getElementById("calc-sym");
+    if(!sel) return;
+    sel.value = n;
+    const opt = sel.selectedOptions[0];
+    if(opt && opt.dataset.k) document.getElementById("calc-kurs").value = opt.dataset.k;
+    updateCalc();
+  }
+  function updateCalc(){
+    const out = document.getElementById("calc-out");
+    if(!out) return;
+    const kurs = parseFloat(document.getElementById("calc-kurs")?.value);
+    const kwota = parseFloat(document.getElementById("calc-kwota")?.value);
+    const limPct = parseFloat(document.getElementById("calc-lim")?.value)||0;
+    const prowPct = parseFloat(document.getElementById("calc-prow")?.value)||0;
+    if(!(kurs>0) || !(kwota>0)){ out.innerHTML='<span class="muted">Podaj poprawny kurs i kwotę.</span>'; return; }
+    const cenaLim = Math.round(kurs*(1+limPct/100)*100)/100;
+    // ile sztuk zmieści się w kwocie z prowizją
+    let szt = Math.floor(kwota / (cenaLim * (1 + prowPct/100)));
+    while(szt>0){
+      const wart = szt * cenaLim;
+      const prow = Math.max(3, wart * prowPct/100);
+      if(wart + prow <= kwota) break;
+      szt--;
+    }
+    const wartAkcji = szt * cenaLim;
+    const prowizja = szt>0 ? Math.max(3, wartAkcji * prowPct/100) : 0;
+    const razem = wartAkcji + prowizja;
+    const reszta = kwota - razem;
+    const portWart = (A && A.portfel && A.portfel.wartosc) ? A.portfel.wartosc : 20000;
+    const udzial = wartAkcji / portWart * 100;
+    const warnUdz = udzial > 20 ? ' <span class="down">(uwaga: &gt;20% portfela!)</span>' : '';
+    out.innerHTML =
+      `<div class="calc-kpi"><span>Liczba akcji</span><strong>${szt} szt.</strong></div>`+
+      `<div class="calc-kpi"><span>Cena LIMIT (+${limPct}%)</span><strong>${fmtZl(cenaLim)}</strong></div>`+
+      `<div class="calc-kpi"><span>Wartość akcji</span><strong>${fmtZl(wartAkcji)}</strong></div>`+
+      `<div class="calc-kpi"><span>Szac. prowizja</span><strong>${fmtZl(prowizja)}</strong></div>`+
+      `<div class="calc-kpi"><span>Łączny wydatek</span><strong>${fmtZl(razem)}</strong></div>`+
+      `<div class="calc-kpi"><span>Reszta z kwoty</span><strong>${fmtZl(reszta)}</strong></div>`+
+      `<div class="calc-kpi"><span>Udział w portfelu</span><strong>${udzial.toFixed(1).replace(".",",")}%${warnUdz}</strong></div>`;
+  }
+
+  // ---- inicjalizacja po załadowaniu indeksu spółek ----
+  async function initTools(){
+    const idx = await loadIndex();
+    const spolki = idx.spolki || [];
+    // wypełnij filtr branż
+    const brSel = document.getElementById("rank-branza");
+    if(brSel){
+      const branze = [...new Set(spolki.map(s=>s.branza).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"pl"));
+      branze.forEach(b=>brSel.append(el("option",{value:b},b)));
+    }
+    // wypełnij porównywarkę i kalkulator
+    const topDef = (A && Array.isArray(A.ranking) && A.ranking.length>=2)
+      ? [A.ranking[0].instrument, A.ranking[1].instrument, "ETFBW20TR"]
+      : ["PKOBP", "ORLEN", "ETFBW20TR"];
+    ["cmp-1","cmp-2","cmp-3"].forEach((id,i)=>{
+      const sel = document.getElementById(id); if(!sel) return;
+      if(i===2) sel.append(el("option",{value:""},"— bez trzeciej —"));
+      spolki.forEach(s=>sel.append(el("option",{value:s.n}, `${s.n}${s.branza?" ("+s.branza+")":""}`)));
+      if(spolki.some(s=>s.n===topDef[i])) sel.value = topDef[i];
+      sel.addEventListener("change", renderCompare);
+    });
+    const cSel = document.getElementById("calc-sym");
+    if(cSel){
+      spolki.forEach(s=>{
+        const o = el("option",{value:s.n}, `${s.n} — ${s.k!=null?pl(s.k)+" zł":""}`);
+        if(s.k!=null) o.dataset.k = s.k;
+        cSel.append(o);
+      });
+      if(spolki.some(s=>s.n===topDef[0])) setCalcTicker(topDef[0]);
+      else if(spolki.length) setCalcTicker(spolki[0].n);
+      cSel.addEventListener("change", ()=>setCalcTicker(cSel.value));
+    }
+    ["calc-kurs","calc-kwota","calc-lim","calc-prow"].forEach(id=>{
+      document.getElementById(id)?.addEventListener("input", updateCalc);
+    });
+    document.getElementById("rank-q")?.addEventListener("input", renderFilteredRank);
+    document.getElementById("rank-branza")?.addEventListener("change", renderFilteredRank);
+    document.getElementById("rank-ocena")?.addEventListener("change", renderFilteredRank);
+    const allBtn = document.getElementById("rank-all-btn");
+    if(allBtn){
+      allBtn.addEventListener("click", ()=>{
+        _showAllRank = !_showAllRank;
+        allBtn.classList.toggle("on", _showAllRank);
+        allBtn.textContent = _showAllRank ? "Pokaż tylko czołówkę (12)" : `Pokaż wszystkie ${spolki.length} spółek`;
+        renderFilteredRank();
+      });
+    }
+    renderCompare();
+    renderHistChart();
+  }
+  if(document.readyState==="loading") document.addEventListener("DOMContentLoaded", ()=>setTimeout(initTools, 120));
+  else setTimeout(initTools, 120);
+})();
 </script>
