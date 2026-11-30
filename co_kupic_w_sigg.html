@@ -683,3 +683,41 @@ CQ.addEventListener('input',cfilter);
 CB.addEventListener('click',()=>{const open=CB.dataset.open!=='1';CO.forEach(d=>{if(!d.hidden)d.open=open});CB.dataset.open=open?'1':'0';CB.textContent=open?'Zwiń wszystkie':'Rozwiń wszystkie'});
 cfilter();
 </script>
+
+<script>
+// ---- wykres po kliknięciu spółki w tabeli (dane wykresy/<SPÓŁKA>.json, 0 tokenów) ----
+(function(){
+  const ns="http://www.w3.org/2000/svg";
+  function svgCandles(rows){
+    const c=rows.slice(-60).filter(r=>Array.isArray(r)&&r.length>=5);
+    if(c.length<5) return null;
+    let lo=Infinity,hi=-Infinity; c.forEach(r=>{lo=Math.min(lo,r[3]);hi=Math.max(hi,r[2]);});
+    if(!(hi>lo)) return null;
+    const W=560,H=220,pad=8,step=W/c.length,bw=Math.max(2,step*0.6);
+    const y=v=>pad+(hi-v)/(hi-lo)*(H-2*pad);
+    const s=document.createElementNS(ns,"svg"); s.setAttribute("viewBox","0 0 "+W+" "+H); s.setAttribute("width","100%"); s.setAttribute("role","img");
+    c.forEach((r,i)=>{ const o=r[1],h=r[2],l=r[3],cl=r[4], x=i*step+step/2, col=cl>=o?"#1a7f37":"#c62828";
+      const ln=document.createElementNS(ns,"line"); ln.setAttribute("x1",x); ln.setAttribute("x2",x); ln.setAttribute("y1",y(h)); ln.setAttribute("y2",y(l)); ln.setAttribute("stroke",col); s.append(ln);
+      const rc=document.createElementNS(ns,"rect"); rc.setAttribute("x",x-bw/2); rc.setAttribute("y",y(Math.max(o,cl))); rc.setAttribute("width",bw); rc.setAttribute("height",Math.max(1,Math.abs(y(o)-y(cl)))); rc.setAttribute("fill",col); s.append(rc); });
+    return s;
+  }
+  function txt(tag,t,style){ const e=document.createElement(tag); e.textContent=t; if(style) e.style.cssText=style; return e; }
+  async function pokaz(n){
+    let box=document.getElementById("chart-box");
+    if(!box){ box=document.createElement("div"); box.id="chart-box"; box.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:9999;padding:12px";
+      box.addEventListener("click",e=>{ if(e.target===box) box.remove(); }); document.body.append(box); }
+    const card=document.createElement("div"); card.style.cssText="background:#fff;color:#111;padding:16px;border-radius:12px;max-width:620px;width:100%";
+    box.replaceChildren(card); card.append(txt("h3",n));
+    try{
+      const r=await fetch("wykresy/"+encodeURIComponent(n)+".json"); if(!r.ok) throw new Error("HTTP "+r.status);
+      const rows=await r.json(); const svg=svgCandles(rows);
+      card.append(svg||txt("p","Brak danych wykresu dla tej spółki."));
+      const last=rows[rows.length-1];
+      if(last) card.append(txt("p","Ostatnia sesja "+last[0]+": zamknięcie "+last[4]+" zł. Ostatnie 60 sesji. Obraz wykresu z lokalnych danych, nie prognoza.","font-size:.9em;color:#555"));
+    }catch(err){ card.append(txt("p","Wykres niedostępny ("+err.message+"). Otwórzcie stronę przez adres internetowy, nie z pliku.")); }
+    const b=txt("button","Zamknij","margin-top:8px"); b.type="button"; b.addEventListener("click",()=>box.remove()); card.append(b);
+  }
+  const st=document.createElement("style"); st.textContent="td.tick{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}"; document.head.append(st);
+  document.addEventListener("click",e=>{ const t=e.target.closest&&e.target.closest("td.tick"); if(t) pokaz(t.textContent.trim()); });
+})();
+</script>
