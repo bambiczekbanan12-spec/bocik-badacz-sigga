@@ -157,6 +157,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-vi
 .pf-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .x{font:inherit;border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:8px;padding:8px 10px;cursor:pointer}
 footer{color:var(--muted);font-size:.86rem;display:grid;gap:8px;border-top:1px solid var(--line);padding-top:20px;max-width:80ch}
+.tick{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
 </style>
 
 <div class="page">
@@ -862,4 +863,31 @@ setInterval(freshness, 60000);
     ()=>{ clearTimeout(timer); $("status-text").textContent="Nie udało się wczytać analizy."; });
   db.doc("portfel/zespol").onSnapshot(s=>{ P=s.data()||null; fillForm(); }, ()=>{});
 })();
+</script>
+
+<script>
+// ---- wykres po kliknięciu spółki (0 tokenów, dane lokalne z wykresy_60.json) ----
+let _wykresy=null;
+function _chartBox(){
+  let box=document.getElementById("chart-box");
+  if(!box){ box=document.createElement("div"); box.id="chart-box"; box.setAttribute("role","dialog"); box.setAttribute("aria-modal","true");
+    box.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:9999;padding:12px";
+    box.addEventListener("click",e=>{ if(e.target===box) box.remove(); }); document.body.append(box); }
+  return box;
+}
+async function openChart(n){
+  const box=_chartBox(), card=el("div",{style:"background:#fff;color:#111;padding:16px;border-radius:12px;max-width:560px;width:100%"});
+  box.replaceChildren(card); card.append(el("h3",{},n), el("p",{},"Wczytuję wykres…"));
+  try{
+    if(!_wykresy){ const r=await fetch("wykresy_60.json"); if(!r.ok) throw new Error("HTTP "+r.status); _wykresy=await r.json(); }
+    const rows=_wykresy[n], svg=rows?candles({swiece:rows}):null, last=rows&&rows[rows.length-1];
+    const b=el("button",{type:"button",style:"margin-top:8px"},"Zamknij"); b.addEventListener("click",()=>box.remove());
+    card.replaceChildren(el("h3",{},n), svg||el("p",{},"Brak danych wykresu dla tej spółki."),
+      el("p",{style:"font-size:.9em;color:#555"}, last?`Ostatnia sesja ${last[0]}: zamknięcie ${pl(last[4])} zł. Obraz wykresu z lokalnych danych, nie prognoza.`:""), b);
+  }catch(err){
+    const b=el("button",{type:"button",style:"margin-top:8px"},"Zamknij"); b.addEventListener("click",()=>box.remove());
+    card.replaceChildren(el("h3",{},n), el("p",{},"Wykres niedostępny ("+err.message+"). Otwórzcie panel przez stronę, nie z pliku."), b);
+  }
+}
+document.addEventListener("click",e=>{ const t=e.target.closest&&e.target.closest(".tick"); if(t) openChart(t.textContent.trim()); });
 </script>
